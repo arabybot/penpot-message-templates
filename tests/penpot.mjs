@@ -3,11 +3,13 @@ import assert from "node:assert/strict";
 import { server } from "./serve.mjs";
 import { workspace } from "./workspace.mjs";
 const ROOT = "http://localhost:4400";
+// The files of this folder, or another copy: MANIFEST=<address> tests what is published
+const PLUGIN = process.env.MANIFEST || `${ROOT}/public/manifest.json`;
 const flat = (l) => l.flatMap((s) => [s, ...flat(s.children ?? [])]);
 const step = (t) => console.log("ok", t);
 
 const w = await workspace({ name: "Chat screens" });
-let f = await w.run(`${ROOT}/public/manifest.json`, "Chat Message Templates");
+let f = await w.run(PLUGIN, "Chat Message Templates");
 const placed = async (text) => { await f.locator("#status", { hasText: text }).waitFor({ timeout: 30000 }).catch(async () => { throw new Error(`Waited for "${text}", saw "${await f.locator("#status").textContent()}"`); }); await w.page.waitForTimeout(1500); };
 if ((await f.locator("html").getAttribute("lang")) !== "en") await f.locator("#lang").click();
 
@@ -33,7 +35,7 @@ assert.equal(ar.x + ar.width, screen.x + screen.width - 12, "an Arabic message s
 assert.equal(flat(en.children).filter((s) => /^Button \d/.test(s.name)).length, 2); assert.equal(flat(ar.children).filter((s) => /^Button \d/.test(s.name)).length, 3);
 step("the layers are real texts and boards, in the right direction");
 
-f = await w.run(`${ROOT}/public/manifest.json`, "Chat Message Templates");
+f = await w.run(PLUGIN, "Chat Message Templates");
 await w.page.getByTestId("left-sidebar").getByText("Message template: Order 10482").first().click(); await f.locator("#load").click();
 assert.match(await f.locator("#body").inputValue(), /\{\{1\}\}/);
 await f.locator("#header").fill("Your order {{1}}"); await f.locator("#place").click(); await placed("Updated"); await w.shot("updated");
